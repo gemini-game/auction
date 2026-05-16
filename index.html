@@ -1,465 +1,477 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>위대한 유산: 테이블 에디션 v8</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap');
+        
+        body { 
+            font-family: 'Noto Sans KR', sans-serif; 
+            background-color: #f0f9ff; 
+            color: #1e293b; 
+            overflow: hidden; 
+            margin: 0; 
+        }
+        
+        .player-slot { 
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+            position: absolute; 
+            background: white;
+            border: 3px solid #bae6fd;
+            border-radius: 2rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            padding: 1rem;
+        }
+        
+        .active-turn { 
+            ring: 6px solid #10b981; 
+            transform: scale(1.05); 
+            z-index: 50; 
+            border-color: #10b981;
+        }
 
-    body { 
-        font-family: 'Noto Sans KR', sans-serif; 
-        background-color: #f0f9ff; 
-        color: #1e293b; 
-        overflow: hidden; 
-        margin: 0; 
-    }
-    
-    .player-slot { 
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
-        position: absolute; 
-        background: white;
-        border: 3px solid #bae6fd;
-        border-radius: 2rem;
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        z-index: 10;
-        padding: 1rem;
-    }
-    
-    .active-turn { 
-        ring: 6px solid #10b981; 
-        transform: scale(1.05); 
-        z-index: 50; 
-        border-color: #10b981;
-    }
+        .bid-bubble { 
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 60;
+            pointer-events: none;
+            animation: popIn 0.2s ease-out;
+            border-radius: 1.5rem;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            width: 90%;
+            height: 70%;
+        }
 
-    .bid-bubble { 
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        z-index: 60;
-        pointer-events: none;
-        animation: popIn 0.2s ease-out;
-        border-radius: 1.5rem;
-        white-space: nowrap;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
-        width: 90%;
-        height: 70%;
-    }
+        @keyframes popIn { 
+            from { transform: translate(-50%, -50%) scale(0.5); opacity: 0; } 
+            to { transform: translate(-50%, -50%) scale(1); opacity: 1; } 
+        }
+        
+        .inventory-card {
+            width: 32px;
+            height: 44px;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            font-weight: 900;
+            border: 2px solid #e2e8f0;
+            flex-shrink: 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
 
-    @keyframes popIn { 
-        from { transform: translate(-50%, -50%) scale(0.5); opacity: 0; } 
-        to { transform: translate(-50%, -50%) scale(1); opacity: 1; } 
-    }
-    
-    .inventory-card {
-        width: 32px;
-        height: 44px;
-        font-size: 13px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 8px;
-        font-weight: 900;
-        border: 2px solid #e2e8f0;
-        flex-shrink: 0;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    }
+        .status-box {
+            background: white;
+            border: 2px solid #bae6fd;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border-radius: 1.25rem;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col">
 
-    .status-box {
-        background: white;
-        border: 2px solid #bae6fd;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-        border-radius: 1.25rem;
-    }
-</style>
-
-
-<div id="setup-overlay" class="fixed inset-0 bg-sky-900/40 backdrop-blur-sm z-[100] flex items-center justify-center p-6">
-    <div id="setup-content" class="w-full max-w-md space-y-6 text-center">
-        <div id="step-1" class="bg-white p-8 rounded-3xl shadow-2xl border-4 border-white">
-            <h2 class="text-xl font-black mb-6 text-slate-700">언어 선택</h2>
-            <div class="grid grid-cols-2 gap-4">
-                <button onclick="goToStep(2)" class="py-4 bg-blue-600 text-white rounded-xl font-black text-lg shadow-lg">한국어</button>
-                <button class="py-4 bg-slate-100 text-slate-400 rounded-xl font-black text-lg cursor-not-allowed border-2 border-slate-200" disabled>English (Dev)</button>
+    <div id="setup-overlay" class="fixed inset-0 bg-sky-900/40 backdrop-blur-sm z-[100] flex items-center justify-center p-6">
+        <div id="setup-content" class="w-full max-w-md space-y-6 text-center">
+            <div id="step-1" class="bg-white p-8 rounded-3xl shadow-2xl border-4 border-white">
+                <h2 class="text-xl font-black mb-6 text-slate-700">언어 선택</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <button onclick="goToStep(2)" class="py-4 bg-blue-600 text-white rounded-xl font-black text-lg shadow-lg">한국어</button>
+                    <button class="py-4 bg-slate-100 text-slate-400 rounded-xl font-black text-lg cursor-not-allowed border-2 border-slate-200" disabled>English (Dev)</button>
+                </div>
+            </div>
+            <div id="step-2" class="bg-white p-8 rounded-3xl shadow-2xl hidden border-4 border-white">
+                <h2 class="text-xl font-black mb-6 text-slate-700">AI 플레이어 수 (4인 고정)</h2>
+                <div class="grid grid-cols-3 gap-3">
+                    <button onclick="setAICount(1)" class="py-4 bg-sky-50 text-sky-700 hover:bg-blue-600 hover:text-white rounded-xl font-black border-2 border-sky-100 transition-colors">1명</button>
+                    <button onclick="setAICount(2)" class="py-4 bg-sky-50 text-sky-700 hover:bg-blue-600 hover:text-white rounded-xl font-black border-2 border-sky-100 transition-colors">2명</button>
+                    <button onclick="setAICount(3)" class="py-4 bg-sky-50 text-sky-700 hover:bg-blue-600 hover:text-white rounded-xl font-black border-2 border-sky-100 transition-colors">3명</button>
+                </div>
+            </div>
+            <div id="step-3" class="bg-white p-8 rounded-3xl shadow-2xl hidden border-4 border-white">
+                <h2 class="text-xl font-black mb-6 text-slate-700">게임 모드</h2>
+                <div class="space-y-3">
+                    <button onclick="showNotice()" class="w-full py-4 bg-blue-600 text-white rounded-xl font-black text-lg shadow-lg">테스트 모드</button>
+                    <button class="w-full py-4 bg-slate-100 text-slate-400 rounded-xl font-black text-lg cursor-not-allowed border-2 border-slate-200" disabled>정규모드 (개발중)</button>
+                </div>
             </div>
         </div>
-        <div id="step-2" class="bg-white p-8 rounded-3xl shadow-2xl hidden border-4 border-white">
-            <h2 class="text-xl font-black mb-6 text-slate-700">AI 플레이어 수 (4인 고정)</h2>
-            <div class="grid grid-cols-3 gap-3">
-                <button onclick="setAICount(1)" class="py-4 bg-sky-50 text-sky-700 hover:bg-blue-600 hover:text-white rounded-xl font-black border-2 border-sky-100 transition-colors">1명</button>
-                <button onclick="setAICount(2)" class="py-4 bg-sky-50 text-sky-700 hover:bg-blue-600 hover:text-white rounded-xl font-black border-2 border-sky-100 transition-colors">2명</button>
-                <button onclick="setAICount(3)" class="py-4 bg-sky-50 text-sky-700 hover:bg-blue-600 hover:text-white rounded-xl font-black border-2 border-sky-100 transition-colors">3명</button>
+    </div>
+
+    <div id="notice-modal" class="fixed inset-0 bg-slate-900/60 z-[110] flex items-center justify-center p-6 hidden">
+        <div class="bg-white border-4 border-blue-500 p-8 rounded-[2rem] max-w-sm w-full shadow-2xl">
+            <h2 class="text-2xl font-black text-blue-600 mb-4">테스트 모드 안내</h2>
+            <ul class="text-sm space-y-3 mb-8 font-bold text-slate-600">
+                <li>1. 방송 데이터셋 (유물 15장, 특수 7장) 기반</li>
+                <li>2. 콤보 보너스 없음, 카드별 득점 합산</li>
+                <li>3. 숫자로 직접 베팅 (최대 140원)</li>
+                <li>4. 직전 낙찰자 선(先) 비딩 규칙</li>
+            </ul>
+            <button onclick="startGame()" class="w-full py-4 bg-blue-600 text-white rounded-2xl font-black text-xl shadow-xl">게임 시작</button>
+        </div>
+    </div>
+
+    <header class="p-6 flex items-start justify-between z-[80] relative h-32">
+        <div id="pool-panel" class="status-box w-48 p-3">
+            <h3 class="text-[10px] font-black text-blue-500 mb-1 uppercase">Remaining Pool</h3>
+            <div id="deck-pool" class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px]"></div>
+        </div>
+
+        <div class="flex flex-col items-center gap-2">
+            <div class="flex items-center gap-4 bg-white px-8 py-2 rounded-full shadow-md border-2 border-sky-100">
+                <h1 id="round-display" class="text-xl font-black text-blue-600 italic">ROUND 1 / 22</h1>
+                <button onclick="location.reload()" class="px-4 py-1 bg-red-50 text-red-500 rounded-full font-black text-[10px] hover:bg-red-500 hover:text-white transition-all shadow-sm">종료</button>
             </div>
         </div>
-        <div id="step-3" class="bg-white p-8 rounded-3xl shadow-2xl hidden border-4 border-white">
-            <h2 class="text-xl font-black mb-6 text-slate-700">게임 모드</h2>
-            <div class="space-y-3">
-                <button onclick="showNotice()" class="w-full py-4 bg-blue-600 text-white rounded-xl font-black text-lg shadow-lg">테스트 모드</button>
-                <button class="w-full py-4 bg-slate-100 text-slate-400 rounded-xl font-black text-lg cursor-not-allowed border-2 border-slate-200" disabled>정규모드 (개발중)</button>
+
+        <div id="leaderboard-panel" class="status-box w-48 p-3">
+            <h3 class="text-[10px] font-black text-emerald-500 mb-1 uppercase">Leaderboard</h3>
+            <div id="scoreboard" class="space-y-1 text-[10px]"></div>
+        </div>
+    </header>
+
+    <main class="flex-1 relative">
+        <div id="central-display" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center bg-white p-3 rounded-2xl shadow-xl z-20 border-4 border-slate-700 w-80 h-24 flex flex-col justify-center">
+            <div id="auction-type-tag" class="text-[10px] font-black text-blue-500 mb-1 uppercase">Standard Auction</div>
+            <div id="item-value" class="text-4xl font-black text-slate-800">--</div>
+            <div id="item-label" class="text-[10px] font-bold text-slate-400 uppercase">Waiting...</div>
+        </div>
+
+        <div id="player-pos-2" class="player-slot top-0 left-1/2 -translate-x-1/2 w-64 h-32">
+            <div class="text-[10px] font-black text-slate-400 mb-1">AI 2</div>
+            <div class="flex gap-4 items-center">
+                <div class="stat-score text-2xl font-black text-slate-800">0점</div>
+                <div class="stat-money text-base font-bold text-slate-400">140원</div>
+            </div>
+            <div class="flex flex-wrap gap-1 mt-2 inv-container px-2 justify-center"></div>
+            <div id="bid-bubble-2" class="bid-bubble hidden bg-amber-400 text-white p-4 font-black text-4xl">0원</div>
+        </div>
+
+        <div id="player-pos-0" class="player-slot bottom-0 left-1/2 -translate-x-1/2 w-80 h-36">
+            <div class="text-[11px] font-black text-blue-600 mb-1">나 (YOU)</div>
+            <div class="flex gap-6 items-center">
+                <div class="stat-score text-3xl font-black text-slate-800">0점</div>
+                <div class="stat-money text-lg font-bold text-slate-400">140원</div>
+            </div>
+            <div class="flex flex-wrap gap-1 mt-2 inv-container px-2 justify-center"></div>
+            <div id="bid-bubble-0" class="bid-bubble hidden bg-emerald-500 text-white p-6 font-black text-5xl">0원</div>
+        </div>
+
+        <div id="player-pos-1" class="player-slot left-10 top-1/2 -translate-y-1/2 w-64 h-32">
+            <div class="text-[10px] font-black text-slate-400 mb-1">AI 1</div>
+            <div class="flex gap-4 items-center">
+                <div class="stat-score text-2xl font-black text-slate-800">0점</div>
+                <div class="stat-money text-base font-bold text-slate-400">140원</div>
+            </div>
+            <div class="flex flex-wrap gap-1 mt-2 inv-container px-2 justify-center"></div>
+            <div id="bid-bubble-1" class="bid-bubble hidden bg-amber-400 text-white p-4 font-black text-4xl">0원</div>
+        </div>
+
+        <div id="player-pos-3" class="player-slot right-10 top-1/2 -translate-y-1/2 w-64 h-32">
+            <div class="text-[10px] font-black text-slate-400 mb-1">AI 3</div>
+            <div class="flex gap-4 items-center">
+                <div class="stat-score text-2xl font-black text-slate-800">0점</div>
+                <div class="stat-money text-base font-bold text-slate-400">140원</div>
+            </div>
+            <div class="flex flex-wrap gap-1 mt-2 inv-container px-2 justify-center"></div>
+            <div id="bid-bubble-3" class="bid-bubble hidden bg-amber-400 text-white p-4 font-black text-4xl">0원</div>
+        </div>
+    </main>
+
+    <footer class="bg-white/90 p-6 border-t-2 border-sky-100 backdrop-blur-md z-[90]">
+        <div class="max-w-4xl mx-auto flex gap-8 items-center justify-center">
+            <div class="flex flex-col">
+                <span class="text-[10px] font-bold text-slate-400 ml-1 mb-1">입찰 금액 입력</span>
+                <input type="number" id="bid-input" placeholder="0" class="w-36 p-3 bg-white border-2 border-sky-100 rounded-xl text-xl font-black text-blue-600 focus:outline-none focus:border-blue-500 shadow-inner">
+            </div>
+            <div class="flex items-end gap-4">
+                <button onclick="handleUserBid()" class="h-14 px-10 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-lg shadow-lg active:scale-95 transition-transform">입찰하기</button>
+                <button onclick="handleUserPass()" class="h-14 px-8 bg-slate-100 hover:bg-red-500 hover:text-white text-slate-500 rounded-2xl font-black text-lg shadow-md active:scale-95 transition-transform border-2 border-slate-200">패스(Pass)</button>
             </div>
         </div>
-    </div>
-</div>
+    </footer>
 
-<div id="notice-modal" class="fixed inset-0 bg-slate-900/60 z-[110] flex items-center justify-center p-6 hidden">
-    <div class="bg-white border-4 border-blue-500 p-8 rounded-[2rem] max-w-sm w-full shadow-2xl">
-        <h2 class="text-2xl font-black text-blue-600 mb-4">테스트 모드 안내</h2>
-        <ul class="text-sm space-y-3 mb-8 font-bold text-slate-600">
-            <li>1. 방송 데이터셋 (유물 15장, 특수 7장) 기반</li>
-            <li>2. 콤보 보너스 없음, 카드별 득점 합산</li>
-            <li>3. 숫자로 직접 베팅 (최대 140원)</li>
-            <li>4. 직전 낙찰자 선(先) 비딩 규칙</li>
-        </ul>
-        <button onclick="startGame()" class="w-full py-4 bg-blue-600 text-white rounded-2xl font-black text-xl shadow-xl">게임 시작</button>
-    </div>
-</div>
-
-<header class="p-6 flex items-start justify-between z-[80] relative h-32">
-    <div id="pool-panel" class="status-box w-48 p-3">
-        <h3 class="text-[10px] font-black text-blue-500 mb-1 uppercase">Remaining Pool</h3>
-        <div id="deck-pool" class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px]"></div>
-    </div>
-
-    <div class="flex flex-col items-center gap-2">
-        <div class="flex items-center gap-4 bg-white px-8 py-2 rounded-full shadow-md border-2 border-sky-100">
-            <h1 id="round-display" class="text-xl font-black text-blue-600 italic">ROUND 1 / 22</h1>
-            <button onclick="location.reload()" class="px-4 py-1 bg-red-50 text-red-500 rounded-full font-black text-[10px] hover:bg-red-500 hover:text-white transition-all shadow-sm">종료</button>
-        </div>
-    </div>
-
-    <div id="leaderboard-panel" class="status-box w-48 p-3">
-        <h3 class="text-[10px] font-black text-emerald-500 mb-1 uppercase">Leaderboard</h3>
-        <div id="scoreboard" class="space-y-1 text-[10px]"></div>
-    </div>
-</header>
-
-<main class="flex-1 relative">
-    <div id="central-display" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center bg-white p-3 rounded-2xl shadow-xl z-20 border-4 border-slate-700 w-80 h-24 flex flex-col justify-center">
-        <div id="auction-type-tag" class="text-[10px] font-black text-blue-500 mb-1 uppercase">Standard Auction</div>
-        <div id="item-value" class="text-4xl font-black text-slate-800">--</div>
-        <div id="item-label" class="text-[10px] font-bold text-slate-400 uppercase">Waiting...</div>
-    </div>
-
-    <div id="player-pos-2" class="player-slot top-0 left-1/2 -translate-x-1/2 w-64 h-32">
-        <div class="text-[10px] font-black text-slate-400 mb-1">AI 2</div>
-        <div class="flex gap-4 items-center">
-            <div class="stat-score text-2xl font-black text-slate-800">0점</div>
-            <div class="stat-money text-base font-bold text-slate-400">140원</div>
-        </div>
-        <div class="flex flex-wrap gap-1 mt-2 inv-container px-2 justify-center"></div>
-        <div id="bid-bubble-2" class="bid-bubble hidden bg-amber-400 text-white p-4 font-black text-4xl">0원</div>
-    </div>
-
-    <div id="player-pos-0" class="player-slot bottom-0 left-1/2 -translate-x-1/2 w-80 h-36">
-        <div class="text-[11px] font-black text-blue-600 mb-1">나 (YOU)</div>
-        <div class="flex gap-6 items-center">
-            <div class="stat-score text-3xl font-black text-slate-800">0점</div>
-            <div class="stat-money text-lg font-bold text-slate-400">140원</div>
-        </div>
-        <div class="flex flex-wrap gap-1 mt-2 inv-container px-2 justify-center"></div>
-        <div id="bid-bubble-0" class="bid-bubble hidden bg-emerald-500 text-white p-6 font-black text-5xl">0원</div>
-    </div>
-
-    <div id="player-pos-1" class="player-slot left-10 top-1/2 -translate-y-1/2 w-64 h-32">
-        <div class="text-[10px] font-black text-slate-400 mb-1">AI 1</div>
-        <div class="flex gap-4 items-center">
-            <div class="stat-score text-2xl font-black text-slate-800">0점</div>
-            <div class="stat-money text-base font-bold text-slate-400">140원</div>
-        </div>
-        <div class="flex flex-wrap gap-1 mt-2 inv-container px-2 justify-center"></div>
-        <div id="bid-bubble-1" class="bid-bubble hidden bg-amber-400 text-white p-4 font-black text-4xl">0원</div>
-    </div>
-
-    <div id="player-pos-3" class="player-slot right-10 top-1/2 -translate-y-1/2 w-64 h-32">
-        <div class="text-[10px] font-black text-slate-400 mb-1">AI 3</div>
-        <div class="flex gap-4 items-center">
-            <div class="stat-score text-2xl font-black text-slate-800">0점</div>
-            <div class="stat-money text-base font-bold text-slate-400">140원</div>
-        </div>
-        <div class="flex flex-wrap gap-1 mt-2 inv-container px-2 justify-center"></div>
-        <div id="bid-bubble-3" class="bid-bubble hidden bg-amber-400 text-white p-4 font-black text-4xl">0원</div>
-    </div>
-</main>
-
-<footer class="bg-white/90 p-6 border-t-2 border-sky-100 backdrop-blur-md z-[90]">
-    <div class="max-w-4xl mx-auto flex gap-8 items-center justify-center">
-        <div class="flex flex-col">
-            <span class="text-[10px] font-bold text-slate-400 ml-1 mb-1">입찰 금액 입력</span>
-            <input type="number" id="bid-input" placeholder="0" class="w-36 p-3 bg-white border-2 border-sky-100 rounded-xl text-xl font-black text-blue-600 focus:outline-none focus:border-blue-500 shadow-inner">
-        </div>
-        <div class="flex items-end gap-4">
-            <button onclick="handleUserBid()" class="h-14 px-10 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-black text-lg shadow-lg active:scale-95 transition-transform">입찰하기</button>
-            <button onclick="handleUserPass()" class="h-14 px-8 bg-slate-100 hover:bg-red-500 hover:text-white text-slate-500 rounded-2xl font-black text-lg shadow-md active:scale-95 transition-transform border-2 border-slate-200">패스(Pass)</button>
-        </div>
-    </div>
-</footer>
-
-<script>
-    const SCORES = [1, 1, 2, 2, 4, 4, 4, 5, 5, 3, 3, 3, 3, 3, 3];
-    const SPECIALS = [
-        { type: 'UPGRADE', label: 'U' }, { type: 'UPGRADE', label: 'U' },
-        { type: 'DOWNGRADE', label: 'D' }, { type: 'DOWNGRADE', label: 'D' },
-        { type: 'FAKE', label: 'F' }, { type: 'FAKE', label: 'F' }, { type: 'FAKE', label: 'F' }
-    ];
-    const BASE_UNIT_PRICE = 12.72;
-
-    let gameState = {
-        round: 1,
-        deck: [],
-        players: [],
-        currentCard: null,
-        highBid: 0,
-        highBidderId: null,
-        lastBidderId: null,
-        turnIdx: 0,
-        previousWinnerId: 0,
-        isReverse: false,
-        isProcessing: false
-    };
-
-    function goToStep(n) {
-        document.querySelectorAll('#setup-content > div').forEach(div => div.classList.add('hidden'));
-        document.getElementById(`step-${n}`).classList.remove('hidden');
-    }
-
-    function setAICount(n) {
-        gameState.aiCount = n;
-        goToStep(3);
-    }
-
-    function showNotice() {
-        document.getElementById('setup-overlay').classList.add('hidden');
-        document.getElementById('notice-modal').classList.remove('hidden');
-    }
-
-    function startGame() {
-        document.getElementById('notice-modal').classList.add('hidden');
-        gameState.players = [
-            { id: 0, name: "나", money: 140, score: 0, inv: [], pending: [], isFolded: false, currentBid: 0, isAI: false, weight: 1.0 }
+    <script>
+        const SCORES = [1, 1, 2, 2, 4, 4, 4, 5, 5, 3, 3, 3, 3, 3, 3];
+        const SPECIALS = [
+            { type: 'UPGRADE', label: 'U' }, { type: 'UPGRADE', label: 'U' },
+            { type: 'DOWNGRADE', label: 'D' }, { type: 'DOWNGRADE', label: 'D' },
+            { type: 'FAKE', label: 'F' }, { type: 'FAKE', label: 'F' }, { type: 'FAKE', label: 'F' }
         ];
-        for (let i = 1; i <= 3; i++) {
-            gameState.players.push({
-                id: i,
-                name: `AI ${i}`,
-                money: 140,
-                score: 0,
-                inv: [],
-                pending: [],
-                isFolded: false,
-                currentBid: 0,
-                isAI: i <= gameState.aiCount,
-                weight: 0.8 + (Math.random() * 0.5)
-            });
+        const BASE_UNIT_PRICE = 12.72;
+
+        let gameState = {
+            round: 1,
+            deck: [],
+            players: [],
+            currentCard: null,
+            highBid: 0,
+            highBidderId: null,
+            lastBidderId: null,
+            turnIdx: 0,
+            previousWinnerId: 0,
+            isReverse: false,
+            isProcessing: false
+        };
+
+        function goToStep(n) {
+            document.querySelectorAll('#setup-content > div').forEach(div => div.classList.add('hidden'));
+            document.getElementById(`step-${n}`).classList.remove('hidden');
         }
 
-        let cards = [];
-        SCORES.forEach(v => cards.push({ type: 'SCORE', val: v, label: `${v}점` }));
-        SPECIALS.forEach(s => cards.push({ ...s }));
-        for (let i = cards.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [cards[i], cards[j]] = [cards[j], cards[i]];
+        function setAICount(n) {
+            gameState.aiCount = n;
+            goToStep(3);
         }
-        gameState.deck = cards;
-        startRound();
-    }
 
-    function startRound() {
-        if (gameState.round > 22) return endGame();
-        gameState.currentCard = gameState.deck[gameState.round - 1];
-        gameState.highBid = 0;
-        gameState.highBidderId = null;
-        gameState.lastBidderId = null;
-        gameState.isReverse = (gameState.currentCard.type === 'FAKE' || gameState.currentCard.type === 'DOWNGRADE');
-        gameState.players.forEach(p => { p.isFolded = false; p.currentBid = 0; });
-        gameState.turnIdx = (gameState.round === 1) ? 0 : gameState.previousWinnerId;
-        updateUI();
-        processTurn();
-    }
-
-    function processTurn() {
-        const activeCount = gameState.players.filter(p => !p.isFolded).length;
-        if (!gameState.isReverse && activeCount === 1) {
-            return resolveAuction(gameState.players.find(p => !p.isFolded));
+        function showNotice() {
+            document.getElementById('setup-overlay').classList.add('hidden');
+            document.getElementById('notice-modal').classList.remove('hidden');
         }
-        const p = gameState.players[gameState.turnIdx];
-        if (p.isFolded) return nextTurn();
-        if (!gameState.isReverse && p.money <= gameState.highBid && gameState.highBid > 0) {
-            p.isFolded = true;
-            return nextTurn();
-        }
-        renderActiveTurn(p.id);
-        if (p.isAI) setTimeout(() => runAI(p), 1000);
-    }
 
-    function nextTurn() {
-        gameState.turnIdx = (gameState.turnIdx + 1) % 4;
-        processTurn();
-    }
-
-    function runAI(ai) {
-        const card = gameState.currentCard;
-        let decision = "PASS";
-        let avgMoney = gameState.players.reduce((s, x) => s + x.money, 0) / 4 || 1;
-        let moneyRatio = ai.money / avgMoney;
-        let value = (card.type === 'SCORE') ? (card.val * BASE_UNIT_PRICE) : (2.5 * BASE_UNIT_PRICE);
-        let limit = value * moneyRatio * ai.weight;
-        if (gameState.isReverse) {
-            if (gameState.highBid > limit * 0.7) decision = "PASS";
-            else decision = gameState.highBid + 1;
-        } else {
-            if (gameState.highBid + 1 <= limit && gameState.highBid + 1 <= ai.money) decision = gameState.highBid + 1;
-        }
-        if (decision === "PASS") handlePass(ai);
-        else handleBid(ai, decision);
-    }
-
-    function handleUserBid() {
-        const val = parseInt(document.getElementById('bid-input').value);
-        const user = gameState.players[0];
-        if (gameState.turnIdx !== 0 || user.isFolded || gameState.isProcessing) return;
-        if (isNaN(val) || val <= gameState.highBid || val > user.money) return;
-        handleBid(user, val);
-        document.getElementById('bid-input').value = "";
-    }
-
-    function handleUserPass() {
-        if (gameState.turnIdx !== 0 || gameState.isProcessing) return;
-        handlePass(gameState.players[0]);
-    }
-
-    function handleBid(player, amount) {
-        gameState.highBid = amount;
-        gameState.highBidderId = player.id;
-        gameState.lastBidderId = player.id;
-        player.currentBid = amount;
-        updateBubbles();
-        nextTurn();
-    }
-
-    function handlePass(player) {
-        player.isFolded = true;
-        if (gameState.isReverse) resolveAuction(player);
-        else nextTurn();
-    }
-
-    function resolveAuction(target) {
-        gameState.isProcessing = true;
-        gameState.previousWinnerId = target.id;
-        if (gameState.isReverse) {
-            gameState.players.forEach(p => {
-                if (p.id !== target.id) p.money -= (p.isFolded ? gameState.highBid : p.currentBid);
-            });
-        } else {
-            target.money -= gameState.highBid;
-        }
-        applyCardEffect(target, gameState.currentCard);
-        recalcScores();
-        updateUI();
-        setTimeout(() => {
-            gameState.isProcessing = false;
-            gameState.round++;
-            startRound();
-        }, 1800);
-    }
-
-    function applyCardEffect(p, card) {
-        if (card.type === 'SCORE') {
-            let currentVal = card.val;
-            if (p.pending.length > 0) currentVal = calculateNewValue(p.pending.shift(), currentVal);
-            p.inv.push({ base: card.val, current: currentVal, modified: currentVal !== card.val, label: card.label });
-        } else {
-            let applied = false;
-            for (let i = p.inv.length - 1; i >= 0; i--) {
-                if (!p.inv[i].modified) {
-                    p.inv[i].current = calculateNewValue(card.type, p.inv[i].base);
-                    p.inv[i].modified = true;
-                    applied = true;
-                    break;
-                }
+        function startGame() {
+            document.getElementById('notice-modal').classList.add('hidden');
+            gameState.players = [
+                { id: 0, name: "나", money: 140, score: 0, inv: [], pending: [], isFolded: false, currentBid: 0, isAI: false, weight: 1.0 }
+            ];
+            for (let i = 1; i <= 3; i++) {
+                gameState.players.push({
+                    id: i,
+                    name: `AI ${i}`,
+                    money: 140,
+                    score: 0,
+                    inv: [],
+                    pending: [],
+                    isFolded: false,
+                    currentBid: 0,
+                    isAI: i <= gameState.aiCount,
+                    weight: 0.8 + (Math.random() * 0.5)
+                });
             }
-            if (!applied) p.pending.push(card.type);
+
+            let cards = [];
+            SCORES.forEach(v => cards.push({ type: 'SCORE', val: v, label: `${v}점` }));
+            SPECIALS.forEach(s => cards.push({ ...s }));
+            for (let i = cards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [cards[i], cards[j]] = [cards[j], cards[i]];
+            }
+            gameState.deck = cards;
+            startRound();
         }
-    }
 
-    function calculateNewValue(type, base) {
-        if (type === 'UPGRADE') return 5;
-        if (type === 'DOWNGRADE') return 1;
-        if (type === 'FAKE') return 0;
-        return base;
-    }
+        function startRound() {
+            if (gameState.round > 22) return endGame();
+            gameState.currentCard = gameState.deck[gameState.round - 1];
+            gameState.highBid = 0;
+            gameState.highBidderId = null;
+            gameState.lastBidderId = null;
+            gameState.isReverse = (gameState.currentCard.type === 'FAKE' || gameState.currentCard.type === 'DOWNGRADE');
+            gameState.players.forEach(p => { p.isFolded = false; p.currentBid = 0; });
+            gameState.turnIdx = (gameState.round === 1) ? 0 : gameState.previousWinnerId;
+            updateUI();
+            processTurn();
+        }
 
-    function recalcScores() {
-        gameState.players.forEach(p => p.score = p.inv.reduce((sum, item) => sum + item.current, 0));
-    }
+        function processTurn() {
+            const activeCount = gameState.players.filter(p => !p.isFolded).length;
+            if (!gameState.isReverse && activeCount === 1) {
+                return resolveAuction(gameState.players.find(p => !p.isFolded));
+            }
+            const p = gameState.players[gameState.turnIdx];
+            if (p.isFolded) return nextTurn();
+            if (!gameState.isReverse && p.money <= gameState.highBid && gameState.highBid > 0) {
+                p.isFolded = true;
+                return nextTurn();
+            }
+            renderActiveTurn(p.id);
+            if (p.isAI) setTimeout(() => runAI(p), 1000);
+        }
 
-    function updateUI() {
-        document.getElementById('round-display').innerText = `ROUND ${gameState.round} / 22`;
-        const card = gameState.currentCard;
-        const display = document.getElementById('central-display');
-        document.getElementById('item-value').innerText = card.label;
-        document.getElementById('item-label').innerText = card.type === 'SCORE' ? 'Artifact' : 'Special';
-        display.style.borderColor = gameState.isReverse ? "#ef4444" : "#334155";
-        document.getElementById('auction-type-tag').innerText = gameState.isReverse ? 'Reverse Auction' : 'Standard Auction';
-        document.getElementById('auction-type-tag').className = `text-[10px] font-black mb-1 uppercase ${gameState.isReverse ? 'text-red-500' : 'text-blue-500'}`;
+        function nextTurn() {
+            gameState.turnIdx = (gameState.turnIdx + 1) % 4;
+            processTurn();
+        }
 
-        const poolContainer = document.getElementById('deck-pool');
-        poolContainer.innerHTML = "";
-        const counts = {};
-        gameState.deck.slice(gameState.round).forEach(c => counts[c.label] = (counts[c.label] || 0) + 1);
-        Object.entries(counts).sort().forEach(([lbl, qty]) => {
-            poolContainer.innerHTML += `<div class="flex justify-between border-b border-sky-50"><span>${lbl}</span><span class="text-blue-500">${qty}개</span></div>`;
-        });
+        function runAI(ai) {
+            const card = gameState.currentCard;
+            let decision = "PASS";
+            let avgMoney = gameState.players.reduce((s, x) => s + x.money, 0) / 4 || 1;
+            let moneyRatio = ai.money / avgMoney;
+            let value = (card.type === 'SCORE') ? (card.val * BASE_UNIT_PRICE) : (2.5 * BASE_UNIT_PRICE);
+            let limit = value * moneyRatio * ai.weight;
+            if (gameState.isReverse) {
+                if (gameState.highBid > limit * 0.7) decision = "PASS";
+                else decision = gameState.highBid + 1;
+            } else {
+                if (gameState.highBid + 1 <= limit && gameState.highBid + 1 <= ai.money) decision = gameState.highBid + 1;
+            }
+            if (decision === "PASS") handlePass(ai);
+            else handleBid(ai, decision);
+        }
 
-        gameState.players.forEach(p => {
-            const slot = document.getElementById(`player-pos-${p.id}`);
-            slot.querySelector('.stat-score').innerText = p.score + "점";
-            slot.querySelector('.stat-money').innerText = p.money + "원";
-            slot.style.opacity = p.isFolded ? "0.5" : "1";
-            const invCont = slot.querySelector('.inv-container');
-            invCont.innerHTML = p.inv.map(i => `<div class="inventory-card ${i.current > i.base ? 'bg-blue-600 text-white' : (i.current < i.base ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600')}">${i.current}</div>`).join("");
-            p.pending.forEach(pend => {
-                const char = pend[0];
-                invCont.innerHTML += `<div class="inventory-card bg-amber-100 text-amber-600 border-dashed border-amber-300">${char}</div>`;
+        function handleUserBid() {
+            const val = parseInt(document.getElementById('bid-input').value);
+            const user = gameState.players[0];
+            if (gameState.turnIdx !== 0 || user.isFolded || gameState.isProcessing) return;
+            if (isNaN(val) || val <= gameState.highBid || val > user.money) return;
+            handleBid(user, val);
+            document.getElementById('bid-input').value = "";
+        }
+
+        function handleUserPass() {
+            if (gameState.turnIdx !== 0 || gameState.isProcessing) return;
+            handlePass(gameState.players[0]);
+        }
+
+        function handleBid(player, amount) {
+            gameState.highBid = amount;
+            gameState.highBidderId = player.id;
+            gameState.lastBidderId = player.id;
+            player.currentBid = amount;
+            updateBubbles();
+            nextTurn();
+        }
+
+        function handlePass(player) {
+            player.isFolded = true;
+            if (gameState.isReverse) resolveAuction(player);
+            else nextTurn();
+        }
+
+        function resolveAuction(target) {
+            gameState.isProcessing = true;
+            gameState.previousWinnerId = target.id;
+            if (gameState.isReverse) {
+                gameState.players.forEach(p => {
+                    if (p.id !== target.id) p.money -= (p.isFolded ? gameState.highBid : p.currentBid);
+                });
+            } else {
+                target.money -= gameState.highBid;
+            }
+            applyCardEffect(target, gameState.currentCard);
+            recalcScores();
+            updateUI();
+            setTimeout(() => {
+                gameState.isProcessing = false;
+                gameState.round++;
+                startRound();
+            }, 1800);
+        }
+
+        function applyCardEffect(p, card) {
+            if (card.type === 'SCORE') {
+                let currentVal = card.val;
+                if (p.pending.length > 0) currentVal = calculateNewValue(p.pending.shift(), currentVal);
+                p.inv.push({ base: card.val, current: currentVal, modified: currentVal !== card.val, label: card.label });
+            } else {
+                let applied = false;
+                for (let i = p.inv.length - 1; i >= 0; i--) {
+                    if (!p.inv[i].modified) {
+                        p.inv[i].current = calculateNewValue(card.type, p.inv[i].base);
+                        p.inv[i].modified = true;
+                        applied = true;
+                        break;
+                    }
+                }
+                if (!applied) p.pending.push(card.type);
+            }
+        }
+
+        function calculateNewValue(type, base) {
+            if (type === 'UPGRADE') return 5;
+            if (type === 'DOWNGRADE') return 1;
+            if (type === 'FAKE') return 0;
+            return base;
+        }
+
+        function recalcScores() {
+            gameState.players.forEach(p => p.score = p.inv.reduce((sum, item) => sum + item.current, 0));
+        }
+
+        function updateUI() {
+            document.getElementById('round-display').innerText = `ROUND ${gameState.round} / 22`;
+            const card = gameState.currentCard;
+            const display = document.getElementById('central-display');
+            document.getElementById('item-value').innerText = card.label;
+            document.getElementById('item-label').innerText = card.type === 'SCORE' ? 'Artifact' : 'Special';
+            display.style.borderColor = gameState.isReverse ? "#ef4444" : "#334155";
+            document.getElementById('auction-type-tag').innerText = gameState.isReverse ? 'Reverse Auction' : 'Standard Auction';
+            document.getElementById('auction-type-tag').className = `text-[10px] font-black mb-1 uppercase ${gameState.isReverse ? 'text-red-500' : 'text-blue-500'}`;
+
+            const poolContainer = document.getElementById('deck-pool');
+            poolContainer.innerHTML = "";
+            const counts = {};
+            gameState.deck.slice(gameState.round).forEach(c => counts[c.label] = (counts[c.label] || 0) + 1);
+            Object.entries(counts).sort().forEach(([lbl, qty]) => {
+                poolContainer.innerHTML += `<div class="flex justify-between border-b border-sky-50"><span>${lbl}</span><span class="text-blue-500">${qty}개</span></div>`;
             });
-        });
-        renderScoreboard();
-        updateBubbles();
-    }
 
-    function renderActiveTurn(id) {
-        gameState.players.forEach(p => document.getElementById(`player-pos-${p.id}`).classList.remove('active-turn'));
-        document.getElementById(`player-pos-${id}`).classList.add('active-turn');
-    }
+            gameState.players.forEach(p => {
+                const slot = document.getElementById(`player-pos-${p.id}`);
+                slot.querySelector('.stat-score').innerText = p.score + "점";
+                slot.querySelector('.stat-money').innerText = p.money + "원";
+                slot.style.opacity = p.isFolded ? "0.5" : "1";
+                const invCont = slot.querySelector('.inv-container');
+                invCont.innerHTML = p.inv.map(i => `<div class="inventory-card ${i.current > i.base ? 'bg-blue-600 text-white' : (i.current < i.base ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600')}">${i.current}</div>`).join("");
+                p.pending.forEach(pend => {
+                    const char = pend[0];
+                    invCont.innerHTML += `<div class="inventory-card bg-amber-100 text-amber-600 border-dashed border-amber-300">${char}</div>`;
+                });
+            });
+            renderScoreboard();
+            updateBubbles();
+        }
 
-    function updateBubbles() {
-        gameState.players.forEach(p => {
-            const b = document.getElementById(`bid-bubble-${p.id}`);
-            if (p.currentBid > 0 && !p.isFolded) {
-                b.innerText = `${p.currentBid}원`;
-                b.classList.remove('hidden');
-                b.style.backgroundColor = (p.id === gameState.lastBidderId) ? "#10b981" : "#fbbf24";
-            } else b.classList.add('hidden');
-        });
-    }
+        function renderActiveTurn(id) {
+            gameState.players.forEach(p => document.getElementById(`player-pos-${p.id}`).classList.remove('active-turn'));
+            document.getElementById(`player-pos-${id}`).classList.add('active-turn');
+        }
 
-    function renderScoreboard() {
-        const sorted = [...gameState.players].sort((a, b) => b.score - a.score || b.money - a.money);
-        document.getElementById('scoreboard').innerHTML = sorted.map((p, i) => `
-            <div class="flex justify-between px-2 py-1 bg-slate-50 border rounded-lg">
-                <span>${i+1}. ${p.name}</span><b>${p.score}점</b>
-            </div>`).join("");
-    }
+        function updateBubbles() {
+            gameState.players.forEach(p => {
+                const b = document.getElementById(`bid-bubble-${p.id}`);
+                if (p.currentBid > 0 && !p.isFolded) {
+                    b.innerText = `${p.currentBid}원`;
+                    b.classList.remove('hidden');
+                    b.style.backgroundColor = (p.id === gameState.lastBidderId) ? "#10b981" : "#fbbf24";
+                } else b.classList.add('hidden');
+            });
+        }
 
-    function endGame() {
-        const sorted = [...gameState.players].sort((a, b) => b.score - a.score || b.money - a.money);
-        let html = `<div class="fixed inset-0 bg-white/95 z-[200] flex flex-col items-center justify-center p-8 text-center">
-            <h1 class="text-5xl font-black text-blue-600 mb-10">최종 순위</h1><div class="w-full max-w-sm space-y-3">`;
-        sorted.forEach((p, i) => {
-            html += `<div class="flex justify-between p-5 rounded-2xl ${i===0 ? 'bg-blue-600 text-white shadow-xl scale-105' : 'bg-slate-100 text-slate-500'}">
-                <span>${i+1}위 ${p.name}</span><b>${p.score}점 (${p.money}원)</b></div>`;
-        });
-        html += `</div><button onclick="location.reload()" class="mt-12 px-10 py-4 bg-blue-600 text-white rounded-full font-black text-xl shadow-xl">다시 하기</button></div>`;
-        document.body.insertAdjacentHTML('beforeend', html);
-    }
-</script>
+        function renderScoreboard() {
+            const sorted = [...gameState.players].sort((a, b) => b.score - a.score || b.money - a.money);
+            document.getElementById('scoreboard').innerHTML = sorted.map((p, i) => `
+                <div class="flex justify-between px-2 py-1 bg-slate-50 border rounded-lg">
+                    <span>${i+1}. ${p.name}</span><b>${p.score}점</b>
+                </div>`).join("");
+        }
+
+        function endGame() {
+            const sorted = [...gameState.players].sort((a, b) => b.score - a.score || b.money - a.money);
+            let html = `<div class="fixed inset-0 bg-white/95 z-[200] flex flex-col items-center justify-center p-8 text-center">
+                <h1 class="text-5xl font-black text-blue-600 mb-10">최종 순위</h1><div class="w-full max-w-sm space-y-3">`;
+            sorted.forEach((p, i) => {
+                html += `<div class="flex justify-between p-5 rounded-2xl ${i===0 ? 'bg-blue-600 text-white shadow-xl scale-105' : 'bg-slate-100 text-slate-500'}">
+                    <span>${i+1}위 ${p.name}</span><b>${p.score}점 (${p.money}원)</b></div>`;
+            });
+            html += `</div><button onclick="location.reload()" class="mt-12 px-10 py-4 bg-blue-600 text-white rounded-full font-black text-xl shadow-xl">다시 하기</button></div>`;
+            document.body.insertAdjacentHTML('beforeend', html);
+        }
+    </script>
+</body>
+</html>
